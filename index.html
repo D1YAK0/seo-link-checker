@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEO Link Checker — Find broken links, no server needed</title>
+<meta name="description" content="Find broken links, missing anchors and dead assets on any page. Paste HTML, live-check same-site pages, or check a sitemap. Runs entirely in your browser.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  :root {
+    --accent: #0f766e; --accent-soft: #14b8a6; --accent-grad: linear-gradient(180deg, #14919b, #0f766e);
+    --ok: #15803d; --ok-bg: rgba(21,128,61,.12);
+    --bad: #b91c1c; --bad-bg: rgba(185,28,28,.12);
+    --warn: #b45309; --warn-bg: rgba(180,83,9,.13);
+    --info: #1d4ed8; --info-bg: rgba(29,78,216,.12);
+    --violet: #6d28d9; --violet-bg: rgba(109,40,217,.12);
+  }
+  [data-theme="light"] {
+    --text: #22303a; --muted: #5d6b76; --faint: #8a97a1;
+    --card: rgba(255,255,255,.55); --card-border: rgba(255,255,255,.8);
+    --field: rgba(255,255,255,.62); --field-border: rgba(255,255,255,.9);
+    --row: rgba(255,255,255,.45); --row-alt: rgba(255,255,255,.22);
+    --shadow: 0 10px 34px rgba(70,76,86,.14), inset 0 1px 0 rgba(255,255,255,.8);
+    --page-bg:
+      radial-gradient(1100px 520px at 18% -8%, rgba(255,255,255,.95), rgba(255,255,255,0) 60%),
+      radial-gradient(900px 520px at 92% 6%, rgba(20,184,166,.28), rgba(20,184,166,0) 60%),
+      linear-gradient(155deg, #f2f6f5 0%, #dde4e2 48%, #c6cfcc 100%);
+  }
+  [data-theme="dark"] {
+    --text: #e6edf0; --muted: #9fb0ba; --faint: #6d7f8a;
+    --card: rgba(24,34,40,.62); --card-border: rgba(255,255,255,.09);
+    --field: rgba(10,18,22,.55); --field-border: rgba(255,255,255,.12);
+    --row: rgba(255,255,255,.05); --row-alt: rgba(255,255,255,.02);
+    --shadow: 0 10px 34px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.07);
+    --page-bg:
+      radial-gradient(1100px 520px at 18% -8%, rgba(20,184,166,.16), rgba(20,184,166,0) 60%),
+      radial-gradient(900px 520px at 92% 6%, rgba(20,184,166,.12), rgba(20,184,166,0) 60%),
+      linear-gradient(155deg, #101a1f 0%, #0b1418 48%, #070d10 100%);
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--text); line-height: 1.55; min-height: 100vh;
+    background: var(--page-bg); background-attachment: fixed;
+    padding: 24px 16px 64px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  header { text-align: center; margin: 22px 0 26px; position: relative; }
+  header h1 { font-size: 42px; font-weight: 800; letter-spacing: -0.5px; }
+  header h1 span { color: var(--accent-soft); }
+  header p { color: var(--muted); margin-top: 8px; font-size: 16px; max-width: 640px; margin-left: auto; margin-right: auto; }
+  .theme-btn {
+    position: absolute; top: 0; right: 0; font: inherit; font-size: 13px; font-weight: 700;
+    cursor: pointer; border: 1px solid var(--card-border); border-radius: 999px; padding: 8px 14px;
+    background: var(--card); color: var(--text); box-shadow: var(--shadow);
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--card-border);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+    box-shadow: var(--shadow); border-radius: 24px; padding: 26px; margin-bottom: 20px;
+  }
+  .card h2 { font-size: 20px; margin-bottom: 12px; }
+  .card h2::before {
+    content: ""; display: inline-block; width: 5px; height: 20px;
+    background: var(--accent-soft); border-radius: 3px; vertical-align: -3px; margin-right: 10px;
+  }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .tab {
+    font: inherit; font-weight: 700; cursor: pointer; border: 1px solid var(--card-border);
+    padding: 11px 20px; border-radius: 999px; background: var(--card); color: var(--text);
+    box-shadow: var(--shadow);
+  }
+  .tab.active { background: var(--accent-grad); color: #fff; border-color: transparent; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  label { display: block; font-weight: 700; font-size: 14px; margin: 14px 0 6px; }
+  label:first-child { margin-top: 0; }
+  textarea, input[type="text"], input[type="url"] {
+    width: 100%; border: 1px solid var(--field-border); border-radius: 16px; padding: 13px 14px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; color: var(--text);
+    background: var(--field); box-shadow: inset 0 2px 8px rgba(70,76,86,.08);
+  }
+  textarea { min-height: 200px; resize: vertical; }
+  input[type="text"], input[type="url"] { font-family: inherit; }
+  textarea:focus, input:focus { outline: 2px solid var(--accent-soft); outline-offset: 1px; }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .hint code { background: var(--row); padding: 1px 6px; border-radius: 6px; font-size: 12px; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
+  button { font: inherit; font-weight: 700; cursor: pointer; border: none; padding: 12px 22px; border-radius: 999px; }
+  .btn-primary { background: var(--accent-grad); color: #fff; box-shadow: 0 4px 14px rgba(15,118,110,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-primary:disabled { opacity: .55; cursor: wait; }
+  .btn-ghost { background: var(--card); color: var(--text); border: 1px solid var(--card-border); box-shadow: 0 2px 8px rgba(70,76,86,.08); }
+  .btn-ghost:hover { filter: brightness(1.05); }
+  .btn-small { padding: 7px 14px; font-size: 13px; }
+  .check-line { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+  .check-line input { width: 17px; height: 17px; accent-color: var(--accent); }
+  .progress-wrap { margin-top: 18px; display: none; }
+  .progress-wrap.show { display: block; }
+  .progress-track { height: 12px; border-radius: 999px; background: var(--row); overflow: hidden; border: 1px solid var(--card-border); }
+  .progress-bar { height: 100%; width: 0%; background: var(--accent-grad); border-radius: 999px; transition: width .2s ease; }
+  .progress-text { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .err { color: var(--bad); font-size: 14px; font-weight: 600; margin-top: 12px; }
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin: 18px 0; }
+  .stat { background: var(--row); border: 1px solid var(--card-border); border-radius: 16px; padding: 14px 12px; text-align: center; }
+  .stat .num { font-size: 30px; font-weight: 800; line-height: 1.1; }
+  .stat .lbl { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .stat.ok .num { color: var(--ok); } .stat.bad .num { color: var(--bad); }
+  .stat.warn .num { color: var(--warn); } .stat.info .num { color: var(--info); }
+  .stat.violet .num { color: var(--violet); }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 14px; }
+  .filter-btn {
+    font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 7px 14px; border-radius: 999px;
+    background: var(--row); color: var(--text); border: 1px solid var(--card-border);
+  }
+  .filter-btn.active { background: var(--accent-grad); color: #fff; border-color: transparent; }
+  .table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--card-border); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--card-border); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); background: var(--row); }
+  tr:nth-child(even) td { background: var(--row-alt); }
+  td.url { word-break: break-all; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  .badge.bad { background: var(--bad-bg); color: var(--bad); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .badge.info { background: var(--info-bg); color: var(--info); }
+  .badge.violet { background: var(--violet-bg); color: var(--violet); }
+  .badge.mut { background: var(--row); color: var(--muted); }
+  .open-link { font-size: 12px; padding: 5px 11px; }
+  .empty-state { color: var(--muted); text-align: center; padding: 26px 10px; font-size: 14px; }
+  .note-card { font-size: 13.5px; color: var(--muted); }
+  .note-card li { margin: 6px 0 6px 18px; }
+  .note-card strong { color: var(--text); }
+  footer { text-align: center; color: var(--faint); font-size: 12.5px; margin-top: 8px; }
+  footer a { color: var(--accent-soft); }
+  @media (max-width: 560px) {
+    header h1 { font-size: 32px; }
+    .card { padding: 20px 16px; }
+    .theme-btn { position: static; margin-top: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SEO Link <span>Checker</span></h1>
+    <p>Find broken links, missing anchors and dead assets on any page. Runs entirely in your browser — no server, no uploads, nothing leaves your device.</p>
+    <button class="theme-btn" id="themeBtn" type="button">Dark mode</button>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" type="button" data-tab="paste">Paste HTML</button>
+    <button class="tab" type="button" data-tab="live">Live check (same site)</button>
+    <button class="tab" type="button" data-tab="sitemap">Sitemap</button>
+  </div>
+
+  <!-- ============ PASTE HTML ============ -->
+  <section class="card panel active" id="panel-paste">
+    <h2>Paste a page's HTML</h2>
+    <label for="htmlInput">Page HTML</label>
+    <textarea id="htmlInput" placeholder="&lt;!DOCTYPE html&gt;&#10;&lt;html&gt;... paste the full HTML of a page here ...&lt;/html&gt;" spellcheck="false"></textarea>
+    <label for="baseInput">Base URL of the page (optional)</label>
+    <input type="url" id="baseInput" placeholder="https://example.com/blog/my-post/" spellcheck="false">
+    <p class="hint">Used to resolve relative links and to tell internal links from external ones. If left empty, this tool's own address is used as the base.</p>
+    <label class="check-line"><input type="checkbox" id="liveInternalChk"> Also live-check internal links (only works when the base is this same site)</label>
+    <div class="btn-row">
+      <button class="btn-primary" id="checkPasteBtn" type="button">Check links</button>
+      <button class="btn-ghost" id="sampleBtn" type="button">Load sample</button>
+      <button class="btn-ghost" id="clearPasteBtn" type="button">Clear</button>
+    </div>
+    <div class="progress-wrap" id="pasteProgress">
+      <div class="progress-track"><div class="progress-bar" id="pasteBar"></div></div>
+      <div class="progress-text" id="pasteProgressText"></div>
+    </div>
+    <p class="err" id="pasteErr" hidden></p>
+  </section>
+
+  <!-- ============ LIVE CHECK ============ -->
+  <section class="card panel" id="panel-live">
+    <h2>Live-check a page on this same site</h2>
+    <label for="liveUrlInput">Page URL</label>
+    <input type="url" id="liveUrlInput" placeholder="https://promply.ir/prompts/" spellcheck="false">
+    <p class="hint">The page must be on the same origin as this tool (<code id="originHint"></code>). The browser cannot fetch pages from other sites, so external links are listed separately and cannot be verified here — you can open each one in a new tab instead. Each link is checked with a 15-second timeout.</p>
+    <div class="btn-row">
+      <button class="btn-primary" id="checkLiveBtn" type="button">Fetch &amp; check page</button>
+      <button class="btn-ghost" id="clearLiveBtn" type="button">Clear</button>
+    </div>
+    <div class="progress-wrap" id="liveProgress">
+      <div class="progress-track"><div class="progress-bar" id="liveBar"></div></div>
+      <div class="progress-text" id="liveProgressText"></div>
+    </div>
+    <p class="err" id="liveErr" hidden></p>
+  </section>
+
+  <!-- ============ SITEMAP ============ -->
+  <section class="card panel" id="panel-sitemap">
+    <h2>Check a sitemap</h2>
+    <label for="sitemapInput">sitemap.xml content</label>
+    <textarea id="sitemapInput" placeholder="&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;&#10;&lt;urlset xmlns=&quot;http://www.sitemaps.org/schemas/sitemap/0.9&quot;&gt;&#10;  &lt;url&gt;&lt;loc&gt;https://example.com/&lt;/loc&gt;&lt;/url&gt;&#10;&lt;/urlset&gt;" spellcheck="false"></textarea>
+    <p class="hint">Paste the raw XML of a sitemap (or a sitemap index — <code>&lt;loc&gt;</code> entries are read from both). Same-origin URLs are live-checked; other URLs are listed as unverifiable.</p>
+    <div class="btn-row">
+      <button class="btn-primary" id="checkSitemapBtn" type="button">Parse &amp; check sitemap</button>
+      <button class="btn-ghost" id="clearSitemapBtn" type="button">Clear</button>
+    </div>
+    <div class="progress-wrap" id="sitemapProgress">
+      <div class="progress-track"><div class="progress-bar" id="sitemapBar"></div></div>
+      <div class="progress-text" id="sitemapProgressText"></div>
+    </div>
+    <p class="err" id="sitemapErr" hidden></p>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <section class="card" id="resultsCard" hidden>
+    <h2>Report</h2>
+    <p class="hint" id="reportMeta"></p>
+    <div class="summary" id="summaryCards"></div>
+    <div class="filters" id="filterRow">
+      <button class="filter-btn active" type="button" data-filter="all">All</button>
+      <button class="filter-btn" type="button" data-filter="broken">Broken</button>
+      <button class="filter-btn" type="button" data-filter="redirect">Redirects</button>
+      <button class="filter-btn" type="button" data-filter="anchor">Anchors</button>
+      <button class="filter-btn" type="button" data-filter="external">External</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>URL</th><th>Type</th><th>Status</th><th>Details</th><th></th></tr></thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" id="csvBtn" type="button">Download CSV</button>
+      <button class="btn-ghost" id="copyBtn" type="button">Copy summary</button>
+      <button class="btn-ghost" id="clearResultsBtn" type="button">Clear report</button>
+    </div>
+    <p class="hint" id="copyMsg" hidden>Copied to clipboard.</p>
+  </section>
+
+  <section class="card note-card">
+    <h2>What this tool can and cannot do</h2>
+    <ul>
+      <li><strong>Same-site live checks work fully:</strong> when this tool is hosted on your site, it can fetch your pages and verify every same-origin link and asset with a real HTTP request.</li>
+      <li><strong>External links cannot be verified without a server:</strong> browsers block reading pages from other origins, so an external URL can only be listed, not checked. A small server would be needed for that.</li>
+      <li><strong>Anchor checks are exact:</strong> every <code>#id</code> is looked up in the document it came from, including <code>id</code> and <code>name</code> attributes.</li>
+      <li><strong>Nothing is uploaded:</strong> pasted HTML, fetched pages and results never leave your browser.</li>
+    </ul>
+  </section>
+
+  <footer>SEO Link Checker — a tiny zero-dependency tool. <a href="https://github.com/D1YAK0" target="_blank" rel="noopener">D1YAK0</a></footer>
+</div>
+<script>
+(function () {
+'use strict';
+
+/* ---------- helpers ---------- */
+function $(s, el) { return (el || document).querySelector(s); }
+function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+  });
+}
+function safeDecode(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
+
+/* ---------- classification ---------- */
+function classify(raw, base, baseOrigin) {
+  if (raw === null || raw === undefined) return { kind: 'empty' };
+  var t = String(raw).trim();
+  if (t === '') return { kind: 'empty' };
+  if (t.charAt(0) === '#') return { kind: 'anchor', target: t.slice(1) };
+  var m = t.toLowerCase().match(/^([a-z][a-z0-9+.-]*):/);
+  if (m && ['mailto', 'tel', 'javascript', 'data'].indexOf(m[1]) !== -1) {
+    return { kind: 'special', scheme: m[1] };
+  }
+  var u;
+  try { u = new URL(t, base); } catch (e) { return { kind: 'malformed' }; }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+    return { kind: 'special', scheme: u.protocol.replace(':', '') };
+  }
+  return { kind: u.origin === baseOrigin ? 'internal' : 'external', url: u.href, origin: u.origin };
+}
+
+function extractLinks(doc, effBase, baseOrigin) {
+  var items = [];
+  function push(el, attr, type) {
+    var raw = el.getAttribute(attr);
+    var c = classify(raw, effBase, baseOrigin);
+    items.push({ tag: el.tagName.toLowerCase(), attr: attr, type: type, raw: raw, kind: c.kind,
+      url: c.url || null, target: c.target === undefined ? null : c.target, scheme: c.scheme || null, origin: c.origin || null });
+  }
+  $$('a[href]', doc).forEach(function (el) { push(el, 'href', 'link'); });
+  $$('img[src]', doc).forEach(function (el) { push(el, 'src', 'asset'); });
+  $$('link[href]', doc).forEach(function (el) { push(el, 'href', 'asset'); });
+  $$('script[src]', doc).forEach(function (el) { push(el, 'src', 'asset'); });
+  $$('source[src]', doc).forEach(function (el) { push(el, 'src', 'asset'); });
+  $$('iframe[src]', doc).forEach(function (el) { push(el, 'src', 'asset'); });
+  return items;
+}
+
+/* Parse HTML, classify everything, dedupe, resolve anchors. */
+function analyzeHtml(html, base) {
+  var doc = new DOMParser().parseFromString(html, 'text/html');
+  var effBase = base;
+  var baseEl = doc.querySelector('base[href]');
+  if (baseEl) {
+    try { effBase = new URL(baseEl.getAttribute('href'), base).href; } catch (e) { /* keep base */ }
+  }
+  var baseOrigin;
+  try { baseOrigin = new URL(effBase).origin; } catch (e) { baseOrigin = location.origin; }
+  var ids = {};
+  $$('[id]', doc).forEach(function (el) { ids[el.id] = true; });
+  $$('[name]', doc).forEach(function (el) { ids[el.getAttribute('name')] = true; });
+  var rawItems = extractLinks(doc, effBase, baseOrigin);
+  var map = {};
+  var order = [];
+  rawItems.forEach(function (it) {
+    var key = it.type + '|' + it.kind + '|' + (it.url || it.raw || '');
+    if (map[key]) { map[key].count++; }
+    else { var copy = {}; for (var k in it) copy[k] = it[k]; copy.count = 1; map[key] = copy; order.push(key); }
+  });
+  var results = order.map(function (key) {
+    var it = map[key];
+    var r = { url: it.url || it.raw || '(empty)', raw: it.raw, tag: it.tag, attr: it.attr,
+      type: it.type, kind: it.kind, count: it.count, http: null, finalUrl: null, note: '' };
+    if (it.kind === 'anchor') {
+      var target = it.target;
+      if (target === '') { r.status = 'broken'; r.note = 'Empty anchor (#) — points nowhere'; }
+      else if (ids[target] || ids[safeDecode(target)]) { r.status = 'ok'; r.note = 'Anchor target exists in the document'; }
+      else { r.status = 'broken'; r.note = 'Missing anchor: no element with id or name "' + target + '"'; }
+    } else if (it.kind === 'empty') { r.status = 'broken'; r.note = 'Empty href/src attribute'; }
+    else if (it.kind === 'malformed') { r.status = 'broken'; r.note = 'Malformed URL — could not be parsed'; }
+    else if (it.kind === 'special') { r.status = 'skipped'; r.note = 'Special scheme (' + it.scheme + ') — not a web link'; }
+    else if (it.kind === 'external') { r.status = 'unverifiable'; r.note = 'External link — cannot verify without a server'; }
+    else { r.status = 'not-checked'; r.note = 'Internal link — not live-checked yet'; }
+    return r;
+  });
+  return { results: results, baseOrigin: baseOrigin, effBase: effBase };
+}
+
+/* ---------- live HTTP check ---------- */
+async function checkOne(url, timeoutMs) {
+  var timeout = timeoutMs == null ? 15000 : timeoutMs;
+  function attempt(method) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, timeout);
+    return fetch(url, { method: method, redirect: 'follow', signal: ctrl.signal })
+      .then(function (res) { clearTimeout(timer); return res; },
+        function (err) { clearTimeout(timer); throw err; });
+  }
+  function timeoutResult() {
+    return { http: 0, redirected: false, finalUrl: null, error: 'Timeout after ' + (timeout / 1000) + 's' };
+  }
+  try {
+    var res = await attempt('HEAD');
+    if (res.status === 405 || res.status === 501 || res.status === 403 || res.status === 400) {
+      res = await attempt('GET');
+    }
+    return { http: res.status, redirected: res.redirected, finalUrl: res.url, error: null };
+  } catch (e) {
+    if (e && e.name === 'AbortError') return timeoutResult();
+    try {
+      var res2 = await attempt('GET');
+      return { http: res2.status, redirected: res2.redirected, finalUrl: res2.url, error: null };
+    } catch (e2) {
+      if (e2 && e2.name === 'AbortError') return timeoutResult();
+      return { http: 0, redirected: false, finalUrl: null, error: 'Network error' };
+    }
+  }
+}
+
+function statusFromCheck(c) {
+  if (c.error || !c.http) {
+    var note = (c.error && c.error.indexOf('Timeout') === 0)
+      ? c.error + ' — no response' : 'Network error — request failed';
+    return { status: 'broken', note: note };
+  }
+  if (c.http >= 200 && c.http < 300) {
+    if (c.redirected) return { status: 'redirect', note: 'Redirected to ' + c.finalUrl + ' (HTTP ' + c.http + ')' };
+    return { status: 'ok', note: 'HTTP ' + c.http };
+  }
+  if (c.http >= 300 && c.http < 400) {
+    return { status: 'redirect', note: 'Redirect (HTTP ' + c.http + ')' + (c.finalUrl ? ' to ' + c.finalUrl : '') };
+  }
+  return { status: 'broken', note: 'HTTP ' + c.http };
+}
+
+async function runLiveChecks(items, limit, onProgress, timeoutMs) {
+  var out = new Array(items.length);
+  var next = 0, done = 0;
+  var t0 = performance.now();
+  async function worker() {
+    while (next < items.length) {
+      var idx = next++;
+      var c = await checkOne(items[idx].url, timeoutMs);
+      var s = statusFromCheck(c);
+      out[idx] = Object.assign({}, items[idx], { status: s.status, http: c.http, finalUrl: c.finalUrl, note: s.note });
+      done++;
+      if (onProgress) onProgress(done, items.length, performance.now() - t0);
+    }
+  }
+  var n = Math.min(limit, items.length);
+  if (n > 0) await Promise.all(Array.from({ length: n }, worker));
+  return { results: out, ms: performance.now() - t0 };
+}
+
+function mergeChecked(all, checked) {
+  var byKey = {};
+  checked.forEach(function (r) { byKey[r.type + '|' + r.url] = r; });
+  all.forEach(function (r) {
+    var hit = byKey[r.type + '|' + r.url];
+    if (hit) { r.status = hit.status; r.http = hit.http; r.finalUrl = hit.finalUrl; r.note = hit.note; }
+  });
+}
+
+/* ---------- sitemap ---------- */
+function parseSitemap(xml) {
+  var doc = new DOMParser().parseFromString(xml, 'text/xml');
+  if (doc.querySelector('parsererror')) {
+    return { error: 'Could not parse the XML — check the sitemap format.' };
+  }
+  var locs = $$('loc', doc).map(function (el) { return el.textContent.trim(); }).filter(Boolean);
+  return { locs: locs };
+}
+
+/* ---------- report ---------- */
+function counts(results) {
+  return {
+    total: results.length,
+    ok: results.filter(function (r) { return r.status === 'ok'; }).length,
+    broken: results.filter(function (r) { return r.status === 'broken'; }).length,
+    redirects: results.filter(function (r) { return r.status === 'redirect'; }).length,
+    anchors: results.filter(function (r) { return r.kind === 'anchor' && r.status === 'broken'; }).length,
+    external: results.filter(function (r) { return r.kind === 'external'; }).length
+  };
+}
+
+function csvEscape(v) {
+  v = String(v == null ? '' : v);
+  return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+function buildCSV(results) {
+  var lines = [['URL', 'Type', 'Kind', 'Status', 'HTTP status', 'Final URL', 'Occurrences', 'Note']
+    .map(csvEscape).join(',')];
+  results.forEach(function (r) {
+    lines.push([r.url, r.type, r.kind, r.status, r.http || '', r.finalUrl || '', r.count, r.note]
+      .map(csvEscape).join(','));
+  });
+  return lines.join('\r\n');
+}
+
+function summaryText(results, meta) {
+  var c = counts(results);
+  var lines = [
+    'SEO Link Checker report' + (meta ? ' — ' + meta : ''),
+    'Checked: ' + new Date().toLocaleString(),
+    'Total: ' + c.total + ' | OK: ' + c.ok + ' | Broken: ' + c.broken +
+    ' | Redirects: ' + c.redirects + ' | Missing anchors: ' + c.anchors +
+    ' | External (unverifiable): ' + c.external, ''
+  ];
+  var broken = results.filter(function (r) { return r.status === 'broken'; });
+  if (broken.length) {
+    lines.push('Broken:');
+    broken.forEach(function (r) {
+      lines.push('- ' + r.url + (r.http ? ' (HTTP ' + r.http + ')' : '') + ' — ' + r.note);
+    });
+  }
+  var redir = results.filter(function (r) { return r.status === 'redirect'; });
+  if (redir.length) {
+    lines.push('', 'Redirects:');
+    redir.forEach(function (r) { lines.push('- ' + r.url + ' → ' + (r.finalUrl || '') + ' — ' + r.note); });
+  }
+  return lines.join('\n');
+}
+
+/* ---------- rendering ---------- */
+var lastResults = [], lastMeta = '', activeFilter = 'all';
+
+function statHtml(n, lbl, cls) {
+  return '<div class="stat ' + cls + '"><div class="num">' + n + '</div><div class="lbl">' + lbl + '</div></div>';
+}
+function renderResults(results, meta) {
+  lastResults = results; lastMeta = meta || '';
+  $('#resultsCard').hidden = false;
+  $('#reportMeta').textContent = meta || '';
+  var c = counts(results);
+  $('#summaryCards').innerHTML =
+    statHtml(c.total, 'Total links', '') + statHtml(c.ok, 'OK', 'ok') +
+    statHtml(c.broken, 'Broken', 'bad') + statHtml(c.redirects, 'Redirects', 'warn') +
+    statHtml(c.anchors, 'Missing anchors', 'violet') + statHtml(c.external, 'External', 'info');
+  applyFilter();
+  $('#resultsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function badgeFor(status) {
+  return { ok: ['ok', 'OK'], broken: ['bad', 'Broken'], redirect: ['warn', 'Redirect'],
+    unverifiable: ['info', 'Can’t verify'], skipped: ['mut', 'Skipped'],
+    'not-checked': ['mut', 'Not checked'] }[status] || ['mut', status];
+}
+function rowHtml(r) {
+  var b = badgeFor(r.status);
+  var typeLabel = r.type === 'asset' ? 'Asset' : (r.type === 'page' ? 'Page' : 'Link');
+  var details = escapeHtml(r.note || '') + (r.http ? ' · HTTP ' + r.http : '') +
+    (r.finalUrl && r.finalUrl !== r.url ? '<br>→ ' + escapeHtml(r.finalUrl) : '') +
+    (r.count > 1 ? '<br>×' + r.count + ' occurrences' : '');
+  var action = (r.kind === 'external' && r.url && r.url.indexOf('http') === 0)
+    ? '<button class="btn-ghost btn-small open-link" type="button" data-open="' + escapeHtml(r.url) + '">Open</button>' : '';
+  return '<tr><td class="url">' + escapeHtml(r.url) + '</td><td>' + typeLabel + '</td>' +
+    '<td><span class="badge ' + b[0] + '">' + b[1] + '</span></td><td>' + details + '</td><td>' + action + '</td></tr>';
+}
+function applyFilter() {
+  var rows = lastResults.filter(function (r) {
+    if (activeFilter === 'all') return true;
+    if (activeFilter === 'broken') return r.status === 'broken';
+    if (activeFilter === 'redirect') return r.status === 'redirect';
+    if (activeFilter === 'anchor') return r.kind === 'anchor';
+    if (activeFilter === 'external') return r.kind === 'external';
+    return true;
+  });
+  var body = $('#resultsBody');
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="5"><div class="empty-state">No results in this view.</div></td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map(rowHtml).join('');
+}
+
+/* ---------- progress ---------- */
+function setProgress(wrapSel, barSel, textSel, done, total, ms) {
+  $(wrapSel).classList.add('show');
+  $(barSel).style.width = (total ? Math.round(done / total * 100) : 0) + '%';
+  $(textSel).textContent = total
+    ? 'Checked ' + done + ' / ' + total + (ms != null ? ' — ' + (ms / 1000).toFixed(1) + 's' : '')
+    : '';
+}
+function hideProgress(wrapSel) { $(wrapSel).classList.remove('show'); }
+
+/* ---------- modes ---------- */
+var SAMPLE_HTML = [
+  '<!DOCTYPE html>',
+  '<html>',
+  '<head><title>Sample page</title></head>',
+  '<body>',
+  '  <h1 id="top">Sample page</h1>',
+  '  <p><a href="/about.html">About (try it live)</a></p>',
+  '  <p><a href="/missing-page.html">Missing page</a></p>',
+  '  <p><a href="#top">Back to top</a></p>',
+  '  <p><a href="#nowhere">Broken anchor</a></p>',
+  '  <p><a href="">Empty link</a></p>',
+  '  <p><a href="https://example.com/">External site</a></p>',
+  '  <p><a href="mailto:hello@example.com">Email us</a></p>',
+  '  <img src="/logo.png" alt="Logo">',
+  '  <img src="/gone.png" alt="Missing image">',
+  '</body>',
+  '</html>'
+].join('\n');
+
+async function runPasteCheck() {
+  var errEl = $('#pasteErr'); errEl.hidden = true;
+  var html = $('#htmlInput').value;
+  if (!html.trim()) { errEl.textContent = 'Paste some HTML first.'; errEl.hidden = false; return; }
+  var base = $('#baseInput').value.trim() || location.href;
+  try { base = new URL(base).href; } catch (e) {
+    errEl.textContent = 'Base URL is not valid.'; errEl.hidden = false; return;
+  }
+  var btn = $('#checkPasteBtn'); btn.disabled = true;
+  try {
+    var analyzed = analyzeHtml(html, base);
+    var results = analyzed.results;
+    var wantLive = $('#liveInternalChk').checked;
+    var liveable = results.filter(function (r) { return r.kind === 'internal' && r.status === 'not-checked'; });
+    if (wantLive && liveable.length) {
+      if (analyzed.baseOrigin === location.origin) {
+        var res = await runLiveChecks(liveable, 6, function (d, t, ms) {
+          setProgress('#pasteProgress', '#pasteBar', '#pasteProgressText', d, t, ms);
+        });
+        mergeChecked(results, res.results);
+        hideProgress('#pasteProgress');
+        renderResults(results, 'Paste mode · base ' + base + ' · live-checked ' +
+          liveable.length + ' internal link(s) in ' + (res.ms / 1000).toFixed(1) + 's');
+      } else {
+        liveable.forEach(function (r) {
+          r.status = 'unverifiable';
+          r.note = 'Internal to the pasted page’s origin (' + analyzed.baseOrigin + ') — not this site, so it cannot be live-checked here';
+        });
+        renderResults(results, 'Paste mode · base ' + base);
+      }
+    } else {
+      renderResults(results, 'Paste mode · base ' + base);
+    }
+  } finally { btn.disabled = false; }
+}
+
+async function runLiveCheck() {
+  var errEl = $('#liveErr'); errEl.hidden = true;
+  var urlRaw = $('#liveUrlInput').value.trim();
+  if (!urlRaw) { errEl.textContent = 'Enter a page URL first.'; errEl.hidden = false; return; }
+  var url;
+  try { url = new URL(urlRaw, location.href); } catch (e) {
+    errEl.textContent = 'That URL is not valid.'; errEl.hidden = false; return;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    errEl.textContent = 'Only http(s) URLs can be checked.'; errEl.hidden = false; return;
+  }
+  if (url.origin !== location.origin) {
+    errEl.textContent = 'That page is on a different origin (' + url.origin + '). The browser can only fetch pages from this same origin (' + location.origin + ').';
+    errEl.hidden = false; return;
+  }
+  var btn = $('#checkLiveBtn'); btn.disabled = true;
+  setProgress('#liveProgress', '#liveBar', '#liveProgressText', 0, 1, 0);
+  $('#liveProgressText').textContent = 'Fetching page…';
+  try {
+    var res = await fetch(url.href);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    var html = await res.text();
+    var analyzed = analyzeHtml(html, url.href);
+    var results = analyzed.results;
+    var liveable = results.filter(function (r) { return r.kind === 'internal' && r.status === 'not-checked'; });
+    if (liveable.length) {
+      var checked = await runLiveChecks(liveable, 6, function (d, t, ms) {
+        setProgress('#liveProgress', '#liveBar', '#liveProgressText', d, t, ms);
+      });
+      mergeChecked(results, checked.results);
+      hideProgress('#liveProgress');
+      renderResults(results, 'Live check · ' + url.href + ' · ' +
+        liveable.length + ' internal link(s) checked in ' + (checked.ms / 1000).toFixed(1) + 's');
+    } else {
+      hideProgress('#liveProgress');
+      renderResults(results, 'Live check · ' + url.href + ' · no internal links to check');
+    }
+  } catch (e) {
+    hideProgress('#liveProgress');
+    errEl.textContent = 'Could not fetch that page: ' + e.message;
+    errEl.hidden = false;
+  } finally { btn.disabled = false; }
+}
+
+async function runSitemapCheck() {
+  var errEl = $('#sitemapErr'); errEl.hidden = true;
+  var xml = $('#sitemapInput').value;
+  if (!xml.trim()) { errEl.textContent = 'Paste sitemap XML first.'; errEl.hidden = false; return; }
+  var parsed = parseSitemap(xml);
+  if (parsed.error) { errEl.textContent = parsed.error; errEl.hidden = false; return; }
+  if (!parsed.locs.length) { errEl.textContent = 'No <loc> URLs found in that XML.'; errEl.hidden = false; return; }
+  var btn = $('#checkSitemapBtn'); btn.disabled = true;
+  try {
+    var seen = {};
+    var items = [];
+    parsed.locs.forEach(function (loc) {
+      var u;
+      try { u = new URL(loc); } catch (e) {
+        items.push({ url: loc, type: 'page', kind: 'malformed', status: 'broken', http: null,
+          finalUrl: null, count: 1, note: 'Malformed URL in sitemap', raw: loc });
+        return;
+      }
+      if (seen[u.href]) return;
+      seen[u.href] = true;
+      var internal = u.origin === location.origin;
+      items.push({ url: u.href, type: 'page', kind: internal ? 'internal' : 'external',
+        status: internal ? 'not-checked' : 'unverifiable', http: null, finalUrl: null, count: 1,
+        note: internal ? 'Sitemap URL — not live-checked yet' : 'External URL — cannot verify without a server', raw: loc });
+    });
+    var liveable = items.filter(function (r) { return r.status === 'not-checked'; });
+    if (liveable.length) {
+      var checked = await runLiveChecks(liveable, 6, function (d, t, ms) {
+        setProgress('#sitemapProgress', '#sitemapBar', '#sitemapProgressText', d, t, ms);
+      });
+      mergeChecked(items, checked.results);
+      hideProgress('#sitemapProgress');
+      renderResults(items, 'Sitemap · ' + items.length + ' URLs · ' +
+        liveable.length + ' same-origin checked in ' + (checked.ms / 1000).toFixed(1) + 's');
+    } else {
+      renderResults(items, 'Sitemap · ' + items.length + ' URLs · no same-origin URLs to check');
+    }
+  } finally { btn.disabled = false; }
+}
+
+/* ---------- downloads / clipboard ---------- */
+function downloadCSV() {
+  if (!lastResults.length) return;
+  var blob = new Blob([buildCSV(lastResults)], { type: 'text/csv;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'seo-link-checker-report.csv';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function copySummary() {
+  if (!lastResults.length) return;
+  var text = summaryText(lastResults, lastMeta);
+  function done() {
+    var m = $('#copyMsg'); m.hidden = false;
+    setTimeout(function () { m.hidden = true; }, 2500);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+  } else { fallbackCopy(text); done(); }
+}
+function fallbackCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+  ta.remove();
+}
+
+/* ---------- UI wiring ---------- */
+function setTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  $('#themeBtn').textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+  try { localStorage.setItem('lc-theme', theme); } catch (e) { /* ignore */ }
+}
+function initTheme() {
+  var saved = null;
+  try { saved = localStorage.getItem('lc-theme'); } catch (e) { /* ignore */ }
+  setTheme(saved === 'dark' || saved === 'light' ? saved : 'light');
+}
+
+$$('.tab').forEach(function (tab) {
+  tab.addEventListener('click', function () {
+    $$('.tab').forEach(function (t) { t.classList.remove('active'); });
+    tab.classList.add('active');
+    $$('.panel').forEach(function (p) { p.classList.remove('active'); });
+    $('#panel-' + tab.getAttribute('data-tab')).classList.add('active');
+  });
+});
+$$('.filter-btn').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    $$('.filter-btn').forEach(function (b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    activeFilter = btn.getAttribute('data-filter');
+    applyFilter();
+  });
+});
+$('#resultsBody').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-open]');
+  if (b) window.open(b.getAttribute('data-open'), '_blank', 'noopener');
+});
+$('#themeBtn').addEventListener('click', function () {
+  setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+});
+$('#checkPasteBtn').addEventListener('click', runPasteCheck);
+$('#checkLiveBtn').addEventListener('click', runLiveCheck);
+$('#checkSitemapBtn').addEventListener('click', runSitemapCheck);
+$('#sampleBtn').addEventListener('click', function () { $('#htmlInput').value = SAMPLE_HTML; });
+$('#clearPasteBtn').addEventListener('click', function () { $('#htmlInput').value = ''; $('#baseInput').value = ''; $('#pasteErr').hidden = true; });
+$('#clearLiveBtn').addEventListener('click', function () { $('#liveUrlInput').value = ''; $('#liveErr').hidden = true; });
+$('#clearSitemapBtn').addEventListener('click', function () { $('#sitemapInput').value = ''; $('#sitemapErr').hidden = true; });
+$('#csvBtn').addEventListener('click', downloadCSV);
+$('#copyBtn').addEventListener('click', copySummary);
+$('#clearResultsBtn').addEventListener('click', function () {
+  lastResults = []; lastMeta = '';
+  $('#resultsCard').hidden = true;
+  $('#resultsBody').innerHTML = '';
+  $('#summaryCards').innerHTML = '';
+});
+$('#originHint').textContent = location.origin;
+initTheme();
+
+/* Public API (used by the test runner). */
+window.LinkChecker = {
+  version: '1.0.0',
+  classify: classify,
+  extractLinks: extractLinks,
+  analyzeHtml: analyzeHtml,
+  parseSitemap: parseSitemap,
+  checkOne: checkOne,
+  runLiveChecks: runLiveChecks,
+  buildCSV: buildCSV,
+  summaryText: summaryText,
+  counts: counts
+};
+})();
+</script>
+</body>
+</html>

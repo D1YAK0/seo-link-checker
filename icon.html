@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>seo-link-checker icon</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  body{width:1024px;height:1024px;overflow:hidden;position:relative;
+    background:radial-gradient(1024px 1024px at 15% 10%,rgba(229,231,235,.20) 0%,rgba(229,231,235,0) 60%),radial-gradient(900px 900px at 88% 92%,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 55%),#171717}
+  .logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:780px;height:780px;
+    filter:drop-shadow(0 24px 44px rgba(0,0,0,.45))}
+</style>
+</head>
+<body>
+  <div class="logo">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="780" height="780">
+  <!-- seo-link-checker logo v0.1.0 — liquid glass tile (gray on dark gray) -->
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".30"/>
+      <stop offset=".45" stop-color="#9CA3AF" stop-opacity=".20"/>
+      <stop offset="1" stop-color="#4B5563" stop-opacity=".58"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="chain" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F3F4F6"/>
+      <stop offset="1" stop-color="#9CA3AF"/>
+    </linearGradient>
+    <filter id="liquid" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="8"/>
+    </filter>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000000" flood-opacity=".28"/>
+    </filter>
+    <filter id="txtShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#171717" flood-opacity=".45"/>
+    </filter>
+    <clipPath id="tileClip">
+      <rect x="24" y="24" width="464" height="464" rx="116"/>
+    </clipPath>
+  </defs>
+  <g filter="url(#liquid)">
+    <rect x="24" y="24" width="464" height="464" rx="116" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".5" stroke-width="2"/>
+    <g clip-path="url(#tileClip)">
+      <ellipse cx="256" cy="48" rx="330" ry="110" fill="url(#shine)"/>
+      <rect x="-40" y="150" width="120" height="420" fill="#ffffff" opacity=".10" transform="rotate(24 20 360)"/>
+      <path d="M 140 28 A 116 116 0 0 1 372 28" fill="none" stroke="#ffffff" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g filter="url(#soft)">
+    <rect x="136" y="108" width="240" height="200" rx="24" fill="#ffffff" opacity=".12" stroke="#ffffff" stroke-opacity=".35" stroke-width="2"/>
+    <g transform="translate(166,118) scale(7.5)" fill="none" stroke="url(#chain)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+    </g>
+  </g>
+  <text x="256" y="432" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="46" font-weight="700" fill="#ffffff" stroke="#171717" stroke-width="7" stroke-opacity=".55" paint-order="stroke" letter-spacing="1" filter="url(#txtShadow)">seo-link-checker</text>
+</svg>
+  </div>
+</body>
+</html>

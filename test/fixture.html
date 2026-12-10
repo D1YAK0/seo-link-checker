@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Link Checker test fixture</title>
+  <link rel="stylesheet" href="/test/page-b.html">
+</head>
+<body>
+  <h1 id="exists">Fixture page</h1>
+  <p><a href="/test/page-a.html">Good link</a></p>
+  <p><a href="/test/missing.html">Missing page (404)</a></p>
+  <p><a href="/test/redirect">Redirect link</a></p>
+  <p><a href="#exists">Anchor that exists</a></p>
+  <p><a href="#gone">Missing anchor</a></p>
+  <p><a href="">Empty link</a></p>
+  <p><a href="/test/page-a.html">Good link again (duplicate)</a></p>
+  <p><a href="https://example.com/">External link</a></p>
+  <p><a href="mailto:test@example.com">Email link</a></p>
+  <p><a href="http://example.com:99999/">Malformed link</a></p>
+  <img src="/test/real.png" alt="Real image">
+  <img src="/test/gone.png" alt="Missing image">
+  <script src="/test/missing.js"></script>
+</body>
+</html>
